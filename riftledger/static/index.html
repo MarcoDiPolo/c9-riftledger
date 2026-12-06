@@ -55,14 +55,14 @@
         <h2>Series &amp; Filters</h2>
         <p id="summary-line" class="muted">Loading GRID catalog...</p>
         <div style="margin-bottom:10px">
-          <select id="series-select" style="width:100%"></select>
+          <label for="series-select" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">League of Legends series</label><select id="series-select" style="width:100%"></select>
         </div>
         <div class="row" style="margin-bottom:12px">
           <button id="btn-load-series" class="primary">Analyze Series</button>
           <button id="btn-export-brief" class="secondary">Download How-to-Win Brief</button>
         </div>
         <h3>Summoner's Rift Kill Map</h3>
-        <select id="game-select" style="width:100%;margin-bottom:10px"></select>
+        <label for="game-select" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Game in series</label><select id="game-select" style="width:100%;margin-bottom:10px"></select>
         <canvas id="rift-canvas" width="440" height="440"></canvas>
         <p class="muted">Blue dots = Blue-side kills &middot; Red dots = Red-side kills (official GRID coordinates).</p>
       </div>
@@ -78,16 +78,16 @@
       <div class="card">
         <h2>Fearless Series Controls</h2>
         <label class="muted">Blue Side Team</label>
-        <select id="blue-team" style="width:100%;margin:4px 0 10px"></select>
+        <label for="blue-team" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Blue team</label><select id="blue-team" style="width:100%;margin:4px 0 10px"></select>
         <label class="muted">Red Side Team</label>
-        <select id="red-team" style="width:100%;margin:4px 0 10px"></select>
+        <label for="red-team" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Red team</label><select id="red-team" style="width:100%;margin:4px 0 10px"></select>
         <div class="row" style="margin-bottom:10px">
           <span class="pill" id="game-badge">Game 1 (Fearless)</span>
           <button id="btn-next-game" class="primary">Lock Picks &rarr; Next Game</button>
           <button id="btn-reset-series" class="secondary">Reset Bo5</button>
         </div>
         <h3>Add Pick / Ban</h3>
-        <input id="champ-input" list="champ-list" placeholder="Type champion name..." style="width:100%;margin-bottom:8px" />
+        <label for="champ-input" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Champion name</label><input id="champ-input" list="champ-list" placeholder="Type champion name..." style="width:100%;margin-bottom:8px" />
         <datalist id="champ-list"></datalist>
         <div class="row">
           <button id="add-blue" class="primary">+ Blue Pick</button>
