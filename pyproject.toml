@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "c9-riftledger"
+version = "0.1.0"
+description = "League of Legends Macro Scouting & Fearless Draft Management System for Cloud9 x JetBrains Hackathon 2026"
+readme = "README.md"
+requires-python = ">=3.14"
+license = { text = "MIT" }
+authors = [{ name = "Marc-André Sebeloué" }]
+
+[project.scripts]
+c9-riftledger = "riftledger.__main__:main"
+
+[tool.setuptools.package-data]
+riftledger = ["static/*.html"]

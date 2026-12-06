@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>C9 RiftLedger — LoL Macro Scouting &amp; Fearless Draft</title>
+  <style>
+    :root {
+      --bg: #07101f; --panel: #0f1b33; --panel-2: #142545; --border: #233b66;
+      --c9: #00aeef; --red: #ef4444; --green: #22c55e; --amber: #f59e0b;
+      --text: #e6eefb; --muted: #93a7cc;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, Segoe UI, system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    header { display: flex; justify-content: space-between; align-items: center; padding: 14px 22px; background: #0a1529; border-bottom: 1px solid var(--border); }
+    header h1 { margin: 0; font-size: 18px; letter-spacing: 0.4px; }
+    header h1 span { color: var(--c9); }
+    .tabs { display: flex; gap: 8px; }
+    .tab { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); cursor: pointer; font-weight: 600; }
+    .tab.active { background: var(--c9); color: #04111f; border-color: var(--c9); }
+    main { max-width: 1320px; margin: 0 auto; padding: 18px 22px 40px; }
+    .grid { display: grid; grid-template-columns: 340px 1fr; gap: 18px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card h2, .card h3 { margin: 0 0 10px; font-size: 15px; color: #dbeafe; }
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    select, input, button { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+    button.primary { background: var(--c9); color: #04111f; font-weight: 700; border: none; cursor: pointer; }
+    button.secondary { cursor: pointer; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 12px; background: var(--panel-2); border: 1px solid var(--border); margin: 2px; }
+    .pill.locked { background: #3b1720; border-color: #991b1b; color: #fca5a5; text-decoration: line-through; }
+    .pill.blue { background: #0b2d4a; border-color: var(--c9); color: #bae6fd; }
+    .pill.red { background: #3b1518; border-color: var(--red); color: #fecaca; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid #1c2f54; text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    canvas { width: 100%; max-width: 440px; aspect-ratio: 1 / 1; background: #091827; border: 1px solid var(--border); border-radius: 10px; display: block; }
+    .gauge { height: 26px; border-radius: 999px; overflow: hidden; display: flex; background: var(--red); border: 1px solid var(--border); margin: 10px 0; }
+    .gauge-blue { background: var(--c9); transition: width 0.25s ease; display: flex; align-items: center; padding-left: 10px; font-weight: 700; color: #04111f; font-size: 13px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><span>C9</span> RiftLedger &middot; LoL Macro Scouting &amp; Fearless Draft</h1>
+    <div class="tabs">
+      <button class="tab active" data-view="macro">Macro Scouting</button>
+      <button class="tab" data-view="draft">Fearless Draft Organizer (G1-G5)</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="view-macro" class="grid">
+      <div class="card">
+        <h2>Series &amp; Filters</h2>
+        <p id="summary-line" class="muted">Loading GRID catalog...</p>
+        <div style="margin-bottom:10px">
+          <select id="series-select" style="width:100%"></select>
+        </div>
+        <div class="row" style="margin-bottom:12px">
+          <button id="btn-load-series" class="primary">Analyze Series</button>
+          <button id="btn-export-brief" class="secondary">Download How-to-Win Brief</button>
+        </div>
+        <h3>Summoner's Rift Kill Map</h3>
+        <select id="game-select" style="width:100%;margin-bottom:10px"></select>
+        <canvas id="rift-canvas" width="440" height="440"></canvas>
+        <p class="muted">Blue dots = Blue-side kills &middot; Red dots = Red-side kills (official GRID coordinates).</p>
+      </div>
+      <div class="card">
+        <h2 id="series-title">Select a local Cloud9 Kia Bo5 series</h2>
+        <div id="macro-table-wrap"></div>
+        <h3 style="margin-top:16px">Fearless Draft Pool Progression</h3>
+        <div id="fearless-games"></div>
+      </div>
+    </section>
+
+    <section id="view-draft" class="grid hidden">
+      <div class="card">
+        <h2>Fearless Series Controls</h2>
+        <label class="muted">Blue Side Team</label>
+        <select id="blue-team" style="width:100%;margin:4px 0 10px"></select>
+        <label class="muted">Red Side Team</label>
+        <select id="red-team" style="width:100%;margin:4px 0 10px"></select>
+        <div class="row" style="margin-bottom:10px">
+          <span class="pill" id="game-badge">Game 1 (Fearless)</span>
+          <button id="btn-next-game" class="primary">Lock Picks &rarr; Next Game</button>
+          <button id="btn-reset-series" class="secondary">Reset Bo5</button>
+        </div>
+        <h3>Add Pick / Ban</h3>
+        <input id="champ-input" list="champ-list" placeholder="Type champion name..." style="width:100%;margin-bottom:8px" />
+        <datalist id="champ-list"></datalist>
+        <div class="row">
+          <button id="add-blue" class="primary">+ Blue Pick</button>
+          <button id="add-red" class="secondary">+ Red Pick</button>
+          <button id="add-ban" class="secondary">+ Ban</button>
+        </div>
+        <h3 style="margin-top:14px">Fearless Locked Pool (<span id="locked-count">0</span>)</h3>
+        <div id="locked-pool"></div>
+      </div>
+      <div class="card">
+        <h2>Draft scenario estimate</h2><p>Exploratory historical estimate, not a calibrated prediction. Ban comparisons show association, not causation; check sample sizes.</p>
+        <div class="gauge"><div id="gauge-blue" class="gauge-blue" style="width:52%">52.0%</div></div>
+        <div class="row" style="justify-content:space-between;margin-bottom:12px">
+          <div><strong>Blue Picks:</strong> <span id="blue-picks-ui"></span></div>
+          <div><strong>Red Picks:</strong> <span id="red-picks-ui"></span></div>
+        </div>
+        <div style="margin-bottom:12px"><strong>Bans:</strong> <span id="bans-ui"></span></div>
+        <div class="row" style="align-items:flex-start;gap:18px">
+          <div style="flex:1;min-width:260px">
+            <h3>Recommended Blue Picks (Fearless-Safe)</h3>
+            <div id="rec-blue"></div>
+          </div>
+          <div style="flex:1;min-width:260px">
+            <h3>Priority Bans vs Red</h3>
+            <div id="rec-bans"></div>
+          </div>
+        </div>
+        <h3 style="margin-top:16px">Data-Backed "How to Win" &amp; Fearless G3-5 Shift</h3>
+        <div id="how-to-win-box" style="margin-bottom:14px"></div>
+        <h3 style="margin-top:16px">Fearless Player Pool Squeeze Monitor</h3>
+        <div id="pool-squeeze"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = { series: null, gameNum: 1, locked: [], bluePicks: [], redPicks: [], bans: [] };
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('view-macro').classList.toggle('hidden', btn.dataset.view !== 'macro');
+        document.getElementById('view-draft').classList.toggle('hidden', btn.dataset.view !== 'draft');
+      };
+    });
+
+    async function init() {
+      const sum = await (await fetch('/api/summary')).json();
+      document.getElementById('summary-line').textContent =
+        `${sum.total_series} LoL series (${sum.valid_games} valid games, ${sum.local_series} local feeds, ${sum.cloud9_series} Cloud9 Kia)`;
+
+      const serRes = await (await fetch('/api/series?local=1')).json();
+      const sel = document.getElementById('series-select');
+      serRes.series.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.series_id;
+        opt.textContent = `${s.series_id} — ${s.teams} (${s.event})`;
+        sel.appendChild(opt);
+      });
+      if (serRes.series.length) loadSeries(serRes.series[0].series_id);
+
+      const teamsRes = await (await fetch('/api/teams')).json();
+      const bSel = document.getElementById('blue-team');
+      const rSel = document.getElementById('red-team');
+      teamsRes.teams.forEach((t, i) => {
+        const o1 = new Option(`${t.name} (${t.wins}W-${t.games-t.wins}L)`, t.team_id);
+        const o2 = new Option(`${t.name} (${t.wins}W-${t.games-t.wins}L)`, t.team_id);
+        bSel.add(o1); rSel.add(o2);
+        if (i === 1) rSel.selectedIndex = 1;
+      });
+      bSel.onchange = rSel.onchange = evalDraft;
+
+      const chRes = await (await fetch('/api/champions')).json();
+      const dl = document.getElementById('champ-list');
+      chRes.champions.forEach(c => { const o = document.createElement('option'); o.value = c.champion; dl.appendChild(o); });
+      evalDraft();
+    }
+
+    async function loadSeries(sid) {
+      const data = await (await fetch(`/api/series/${sid}`)).json();
+      state.series = data;
+      document.getElementById('series-title').textContent = `${data.teams_label} — ${data.event} (${data.games.length} games)`;
+      const rows = data.team_summaries.map(t => `
+        <tr><td><strong>${t.name}</strong></td><td>${t.wins}-${t.games-t.wins}</td><td>${t.kills}</td>
+        <td>${t.void_grubs}</td><td>${t.dragons}</td><td>${t.barons}</td><td>${t.avg_vision_per_min}</td><td>${t.avg_money_per_min}</td></tr>`).join('');
+      document.getElementById('macro-table-wrap').innerHTML =
+        `<table><thead><tr><th>Team</th><th>W-L</th><th>Kills</th><th>Grubs</th><th>Drakes</th><th>Barons</th><th>Vis/m</th><th>Gold/m</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+      const gSel = document.getElementById('game-select');
+      gSel.innerHTML = '';
+      data.games.forEach((g, idx) => gSel.add(new Option(`Game ${g.game_number} (${g.kills.length} kills)`, idx)));
+      gSel.onchange = () => drawRift(data.games[gSel.value]);
+      if (data.games.length) drawRift(data.games[0]);
+
+      document.getElementById('fearless-games').innerHTML = data.games.map(g => {
+        const picks = g.draft_actions.filter(a => a.type === 'pick').map(a => `<span class="pill">${a.champion}</span>`).join('');
+        return `<div style="margin-bottom:8px"><strong>Game ${g.game_number}</strong> <span class="muted">(${g.fearless_locked_count_before} Fearless-locked before draft)</span><div>${picks}</div></div>`;
+      }).join('');
+    }
+
+    function drawRift(game) {
+      const c = document.getElementById('rift-canvas');
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+      const p = 14, inner = c.width - p * 2;
+      // Summoner's Rift subtle lanes & river
+      ctx.strokeStyle = '#1e3a5f'; ctx.lineWidth = 2;
+      ctx.strokeRect(p, p, inner, inner);
+      // Mid lane diagonal
+      ctx.strokeStyle = 'rgba(147, 167, 204, 0.25)'; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(p, c.height - p); ctx.lineTo(c.width - p, p); ctx.stroke();
+      // River diagonal
+      ctx.strokeStyle = 'rgba(0, 174, 239, 0.16)'; ctx.lineWidth = 14;
+      ctx.beginPath(); ctx.moveTo(p, p); ctx.lineTo(c.width - p, c.height - p); ctx.stroke();
+      // Baron & Dragon pit markers
+      const toXY = (x, y) => [p + (x / 15000) * inner, (c.height - p) - ((y + 300) / 15000) * inner];
+      for (const [lx, ly, lbl] of [[4900, 10300, 'BARON'], [9800, 4400, 'DRAKE']]) {
+        const [bx, by] = toXY(lx, ly);
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(bx, by, 12, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.75)'; ctx.font = '700 9px Inter, sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText(lbl, bx, by + 3);
+      }
+      const blueId = (game.teams.find(t => t.side === 'blue') || game.teams[0] || {}).team_id;
+      game.kills.forEach(k => {
+        if (k.x == null || k.y == null) return;
+        const [px, py] = toXY(k.x, k.y);
+        const isBlue = k.team_id === blueId;
+        const rg = ctx.createRadialGradient(px, py, 2, px, py, 18);
+        rg.addColorStop(0, isBlue ? 'rgba(0, 174, 239, 0.42)' : 'rgba(239, 68, 68, 0.42)');
+        rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(px, py, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isBlue ? '#00aeef' : '#ef4444';
+        ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    async function evalDraft() {
+      const blueId = document.getElementById('blue-team').value;
+      const redId = document.getElementById('red-team').value;
+      if (!blueId || !redId) return;
+      const res = await (await fetch('/api/draft/evaluate', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ blue_team_id: blueId, red_team_id: redId, game_number: state.gameNum,
+          fearless_locked: state.locked, blue_picks: state.bluePicks, red_picks: state.redPicks, bans: state.bans })
+      })).json();
+      const bp = (res.blue_win_prob * 100).toFixed(1);
+      const g = document.getElementById('gauge-blue');
+      g.style.width = `${bp}%`; g.textContent = `${res.blue_team.name} ${bp}%`;
+      document.getElementById('game-badge').textContent = `Game ${state.gameNum} (Fearless)`;
+      document.getElementById('locked-count').textContent = state.locked.length;
+      document.getElementById('locked-pool').innerHTML = state.locked.map(c => `<span class="pill locked">${c}</span>`).join('') || '<span class="muted">None yet</span>';
+      document.getElementById('blue-picks-ui').innerHTML = state.bluePicks.map(c => `<span class="pill blue">${c}</span>`).join('') || '<span class="muted">—</span>';
+      document.getElementById('red-picks-ui').innerHTML = state.redPicks.map(c => `<span class="pill red">${c}</span>`).join('') || '<span class="muted">—</span>';
+      document.getElementById('bans-ui').innerHTML = state.bans.map(c => `<span class="pill">${c}</span>`).join('') || '<span class="muted">—</span>';
+      document.getElementById('rec-blue').innerHTML = `<table><thead><tr><th>Champ</th><th>Meta WR</th><th>Team</th><th>Score</th></tr></thead><tbody>` +
+        res.blue_recommendations.map(r => `<tr><td>${r.champion}</td><td>${(r.meta_wr*100).toFixed(1)}% (${r.meta_games})</td><td>${r.team_games}g</td><td>${r.score}</td></tr>`).join('') + `</tbody></table>`;
+      document.getElementById('rec-bans').innerHTML = `<table><thead><tr><th>Champ</th><th>Opp Games</th><th>Opp WR</th></tr></thead><tbody>` +
+        res.recommended_bans_vs_red.map(r => `<tr><td>${r.champion}</td><td>${r.opp_games}</td><td>${(r.opp_wr*100).toFixed(1)}%</td></tr>`).join('') + `</tbody></table>`;
+      document.getElementById('how-to-win-box').innerHTML = (res.how_to_win_counter_strats || []).map(s =>
+        `<div class="pill blue" style="display:block;border-radius:8px;padding:8px 10px;margin:4px 0;white-space:normal">${s}</div>`
+      ).join('') || '<span class="muted">Select two teams to compute empirical counter-strategies.</span>';
+      document.getElementById('pool-squeeze').innerHTML = res.blue_pool_health.slice(0, 5).map(p =>
+        `<div style="margin-bottom:6px"><strong>${p.player}</strong> (${p.total_games}g) &middot; Remaining: ${p.remaining_comfort.map(c => `<span class="pill">${c.champion}</span>`).join('')}</div>`).join('');
+    }
+
+    document.getElementById('btn-load-series').onclick = () => loadSeries(document.getElementById('series-select').value);
+    document.getElementById('btn-export-brief').onclick = () => {
+      const sid = document.getElementById('series-select').value;
+      if (sid) window.open(`/api/series/${sid}/brief`, '_blank');
+    };
+    function consumeInput(arr) {
+      const inp = document.getElementById('champ-input');
+      const v = inp.value.trim();
+      if (!v) return;
+      if (!arr.includes(v) && !state.locked.includes(v)) arr.push(v);
+      inp.value = ''; evalDraft();
+    }
+    document.getElementById('add-blue').onclick = () => consumeInput(state.bluePicks);
+    document.getElementById('add-red').onclick = () => consumeInput(state.redPicks);
+    document.getElementById('add-ban').onclick = () => consumeInput(state.bans);
+    document.getElementById('btn-next-game').onclick = () => {
+      state.locked = Array.from(new Set([...state.locked, ...state.bluePicks, ...state.redPicks]));
+      state.bluePicks = []; state.redPicks = []; state.bans = []; state.gameNum = Math.min(5, state.gameNum + 1);
+      evalDraft();
+    };
+    document.getElementById('btn-reset-series').onclick = () => {
+      state.locked = []; state.bluePicks = []; state.redPicks = []; state.bans = []; state.gameNum = 1;
+      evalDraft();
+    };
+    init();
+  </script>
+</body>
+</html>
